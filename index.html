@@ -1,12 +1,12 @@
+
 <!DOCTYPE html>
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>NANAMI SAI</title>
-  <style>
-    @import url('https://googleapis.com');
 
+  <style>
     :root {
       --bg-color: #090d09;
       --panel-bg: #0d140d;
@@ -33,18 +33,77 @@
     }
 
     body::before {
-      content: " ";
+      content: "";
       display: block;
       position: fixed;
-      top: 0;
-      left: 0;
-      bottom: 0;
-      right: 0;
-      background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%);
-      z-index: 999;
+      inset: 0;
+      background: linear-gradient(
+        rgba(18, 16, 16, 0) 50%,
+        rgba(0, 0, 0, 0.25) 50%
+      );
+      z-index: 9999;
       background-size: 100% 4px;
       pointer-events: none;
     }
+
+    /* LOADING SCREEN */
+
+    #loading-screen {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      background-color: var(--bg-color);
+      z-index: 1000;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      transition: opacity 0.3s ease;
+    }
+
+    #loading-screen.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .loading-box {
+      width: 100%;
+      max-width: 420px;
+      border: 1px solid var(--green);
+      background-color: var(--panel-bg);
+      padding: 24px;
+      box-shadow: 0 0 15px rgba(0, 255, 65, 0.15);
+    }
+
+    .loading-text {
+      font-size: 1rem;
+      margin-bottom: 14px;
+    }
+
+    .loading-bar-wrap {
+      width: 100%;
+      height: 16px;
+      border: 1px solid var(--green-dim);
+      padding: 2px;
+      margin-bottom: 8px;
+    }
+
+    .loading-bar {
+      width: 0%;
+      height: 100%;
+      background-color: var(--green);
+      transition: width 0.12s linear;
+    }
+
+    .loading-percent {
+      font-size: 0.85rem;
+      color: var(--green-dim);
+      text-align: right;
+    }
+
+    /* MAIN TERMINAL */
 
     .terminal {
       width: 100%;
@@ -85,6 +144,8 @@
       color: var(--green);
     }
 
+    /* CURSOR */
+
     .cursor {
       display: inline-block;
       width: 8px;
@@ -95,8 +156,12 @@
     }
 
     @keyframes blink {
-      50% { opacity: 0; }
+      50% {
+        opacity: 0;
+      }
     }
+
+    /* PROFILE */
 
     .profile-box {
       border: 1px solid var(--green-dim);
@@ -138,6 +203,8 @@
       color: var(--green-dim);
     }
 
+    /* MENU BUTTONS */
+
     .menu-buttons {
       display: flex;
       gap: 12px;
@@ -156,11 +223,14 @@
       transition: all 0.15s ease;
     }
 
-    button:hover, button.active {
+    button:hover,
+    button.active {
       background-color: var(--green);
       color: var(--bg-color);
       font-weight: 700;
     }
+
+    /* GAME CONTAINER */
 
     .game-container {
       display: none;
@@ -185,6 +255,8 @@
       font-size: 0.95rem;
     }
 
+    /* TIC TAC TOE */
+
     .ttt-board {
       display: grid;
       grid-template-columns: repeat(3, 80px);
@@ -207,6 +279,8 @@
     .ttt-cell:hover {
       background-color: var(--green-dark);
     }
+
+    /* CHESS */
 
     .chess-board {
       display: grid;
@@ -249,10 +323,66 @@
       color: var(--green-dim);
       margin-top: 8px;
     }
+
+    /* MOBILE */
+
+    @media (max-width: 600px) {
+      body {
+        padding: 10px;
+      }
+
+      .terminal {
+        padding: 16px;
+      }
+
+      .top-bar {
+        font-size: 0.75rem;
+      }
+
+      .profile-list li {
+        font-size: 0.85rem;
+      }
+
+      .ttt-board {
+        grid-template-columns: repeat(3, min(80px, 23vw));
+        grid-template-rows: repeat(3, min(80px, 23vw));
+      }
+
+      .chess-board {
+        grid-template-columns: repeat(8, min(48px, 10.5vw));
+        grid-template-rows: repeat(8, min(48px, 10.5vw));
+      }
+
+      .chess-cell {
+        font-size: clamp(1rem, 5vw, 1.65rem);
+      }
+    }
   </style>
 </head>
+
 <body>
+
+  <!-- LOADING SCREEN -->
+
+  <div id="loading-screen">
+    <div class="loading-box">
+      <div class="loading-text">
+        &gt; 코드를 불러오는 중...
+        <span class="cursor"></span>
+      </div>
+
+      <div class="loading-bar-wrap">
+        <div class="loading-bar" id="loading-bar"></div>
+      </div>
+
+      <div class="loading-percent" id="loading-percent">0%</div>
+    </div>
+  </div>
+
+  <!-- MAIN TERMINAL -->
+
   <div class="terminal">
+
     <div class="top-bar">
       <span>TERMINAL // ONLINE</span>
       <span>UTF-8</span>
@@ -267,44 +397,81 @@
 |_| \_/_/   \_\_| \_/_/   \_\_|  |_|___| |____/_/   \_\___|
     </pre>
 
-    <div class="command-line">&gt; <span>cat profile.txt</span></div>
+    <div class="command-line">
+      &gt; <span>cat profile.txt</span>
+    </div>
+
     <div class="profile-box">
       <div class="profile-header" id="profile-header"></div>
       <div class="profile-subtitle" id="profile-subtitle"></div>
       <ul class="profile-list" id="profile-list"></ul>
     </div>
 
-    <div class="command-line">&gt; <span>./games</span> <span class="cursor"></span></div>
-    <div class="menu-buttons">
-      <button id="btn-ttt" onclick="selectGame('ttt')">[ 1. TIC-TAC-TOE ]</button>
-      <button id="btn-chess" onclick="selectGame('chess')">[ 2. CHESS ]</button>
+    <div class="command-line">
+      &gt; <span>./games</span>
+      <span class="cursor"></span>
     </div>
+
+    <div class="menu-buttons">
+      <button id="btn-ttt" onclick="selectGame('ttt')">
+        [ 1. TIC-TAC-TOE ]
+      </button>
+
+      <button id="btn-chess" onclick="selectGame('chess')">
+        [ 2. CHESS ]
+      </button>
+    </div>
+
+    <!-- TIC TAC TOE -->
 
     <div id="game-ttt" class="game-container">
+
       <div class="game-header">
-        <div class="game-status" id="ttt-status">PLAYER (X) TURN</div>
+        <div class="game-status" id="ttt-status">
+          PLAYER (X) TURN
+        </div>
+
         <button onclick="initTTT()">[ RESET ]</button>
       </div>
+
       <div class="ttt-board" id="ttt-board"></div>
+
     </div>
 
+    <!-- CHESS -->
+
     <div id="game-chess" class="game-container">
+
       <div class="game-header">
-        <div class="game-status" id="chess-status">WHITE TURN</div>
+        <div class="game-status" id="chess-status">
+          WHITE TURN
+        </div>
+
         <button onclick="initChess()">[ RESET ]</button>
       </div>
+
       <div class="chess-board" id="chess-board"></div>
-      <div class="chess-legend">PLAYER: WHITE (♔♕♖♗♘♙) | CPU: BLACK (♚♛♜♝♞♟)</div>
+
+      <div class="chess-legend">
+        PLAYER: WHITE (♔♕♖♗♘♙) |
+        CPU: BLACK (♚♛♜♝♞♟)
+      </div>
+
     </div>
+
   </div>
 
   <script>
-    // =========================================================================
-    // [소개글 수정 구역]
-    // =========================================================================
+
+    // =========================================
+    // PROFILE DATA
+    // =========================================
+
     const PROFILE_DATA = {
       header: "NANAMI SAI",
+
       subtitle: "Dr.stone - 나나미 사이 비공식 수동봇",
+
       notices: [
         "시점 유동적.",
         "동장르 봇만을 받으며, 일반계와는 대화하지 않습니다.",
@@ -312,312 +479,975 @@
         "추후 내용이 추가 될 수 있습니다."
       ]
     };
-    // =========================================================================
 
-    function renderProfile() {
-      document.getElementById("profile-header").textContent = PROFILE_DATA.header;
-      document.getElementById("profile-subtitle").textContent = PROFILE_DATA.subtitle;
-      const listEl = document.getElementById("profile-list");
-      listEl.innerHTML = "";
-      PROFILE_DATA.notices.forEach(text => {
-        const li = document.createElement("li");
-        li.textContent = text;
-        listEl.appendChild(li);
-      });
+
+    // =========================================
+    // LOADING SCREEN
+    // =========================================
+
+    function runLoadingScreen() {
+
+      const screen = document.getElementById("loading-screen");
+      const bar = document.getElementById("loading-bar");
+      const percent = document.getElementById("loading-percent");
+
+      let progress = 0;
+
+      const timer = setInterval(function() {
+
+        progress += Math.floor(Math.random() * 18) + 12;
+
+        if (progress >= 100) {
+
+          progress = 100;
+
+          bar.style.width = "100%";
+          percent.textContent = "100%";
+
+          clearInterval(timer);
+
+          setTimeout(function() {
+
+            screen.classList.add("hidden");
+
+            setTimeout(function() {
+              screen.style.display = "none";
+            }, 300);
+
+          }, 250);
+
+        } else {
+
+          bar.style.width = progress + "%";
+          percent.textContent = progress + "%";
+
+        }
+
+      }, 110);
+
     }
 
+
+    // =========================================
+    // PROFILE RENDER
+    // =========================================
+
+    function renderProfile() {
+
+      document.getElementById("profile-header").textContent =
+        PROFILE_DATA.header;
+
+      document.getElementById("profile-subtitle").textContent =
+        PROFILE_DATA.subtitle;
+
+      const listEl = document.getElementById("profile-list");
+
+      listEl.innerHTML = "";
+
+      PROFILE_DATA.notices.forEach(function(text) {
+
+        const li = document.createElement("li");
+
+        li.textContent = text;
+
+        listEl.appendChild(li);
+
+      });
+
+    }
+
+
+    // =========================================
+    // GAME SELECTION
+    // =========================================
+
     function selectGame(game) {
+
       document.getElementById("game-ttt").classList.remove("visible");
       document.getElementById("game-chess").classList.remove("visible");
+
       document.getElementById("btn-ttt").classList.remove("active");
       document.getElementById("btn-chess").classList.remove("active");
 
       if (game === "ttt") {
+
         document.getElementById("game-ttt").classList.add("visible");
         document.getElementById("btn-ttt").classList.add("active");
+
         initTTT();
+
       } else if (game === "chess") {
+
         document.getElementById("game-chess").classList.add("visible");
         document.getElementById("btn-chess").classList.add("active");
+
         initChess();
+
       }
+
     }
 
-    // ==========================
-    // 1. 틱택토 (TIC-TAC-TOE)
-    // ==========================
-    let tttState = [];
+
+    // =========================================
+    // 1. TIC-TAC-TOE
+    // =========================================
+
+    let tttState = new Array();
     let tttActive = true;
 
+
     function initTTT() {
-      tttState = Array(9).fill("");
+
+      tttState = [
+        "", "", "",
+        "", "", "",
+        "", "", ""
+      ];
+
       tttActive = true;
-      document.getElementById("ttt-status").textContent = "PLAYER (X) TURN";
+
+      document.getElementById("ttt-status").textContent =
+        "PLAYER (X) TURN";
+
       renderTTT();
+
     }
+
 
     function renderTTT() {
+
       const board = document.getElementById("ttt-board");
+
       board.innerHTML = "";
-      tttState.forEach((val, idx) => {
+
+      tttState.forEach(function(val, idx) {
+
         const cell = document.createElement("div");
+
         cell.className = "ttt-cell";
         cell.textContent = val;
-        cell.onclick = () => handleTTTClick(idx);
+
+        cell.onclick = function() {
+          handleTTTClick(idx);
+        };
+
         board.appendChild(cell);
+
       });
+
     }
 
+
     function handleTTTClick(idx) {
-      if (!tttActive || tttState[idx] !== "") return;
+
+      if (!tttActive || tttState[idx] !== "") {
+        return;
+      }
+
+      // PLAYER MOVE
+
       tttState[idx] = "X";
+
       renderTTT();
 
       if (checkTTTWinner("X")) {
-        document.getElementById("ttt-status").textContent = "RESULT: PLAYER (X) WIN";
+
+        document.getElementById("ttt-status").textContent =
+          "RESULT: PLAYER (X) WIN";
+
         tttActive = false;
+
         return;
+
       }
+
       if (!tttState.includes("")) {
-        document.getElementById("ttt-status").textContent = "RESULT: DRAW";
+
+        document.getElementById("ttt-status").textContent =
+          "RESULT: DRAW";
+
         tttActive = false;
+
         return;
+
       }
+
+      // CPU TURN
 
       tttActive = false;
-document.getElementById("ttt-status").textContent = "CPU (O) TURN...";
-setTimeout(() => {
-  const emptyIndices = tttState.map((v, i) => v === "" ? i : null).filter(v => v !== null);
-  if (emptyIndices.length > 0) {
-    const randIdx = emptyIndices[Math.floor(Math.random() * emptyIndices.length)];
-    tttState[randIdx] = "O";
-    renderTTT();
-    if (checkTTTWinner("O")) {
-      document.getElementById("ttt-status").textContent = "RESULT: CPU (O) WIN";
-      return;
-    }
-    if (!tttState.includes("")) {
-      document.getElementById("ttt-status").textContent = "RESULT: DRAW";
-      return;
-    }
-  }
-  tttActive = true;
-  document.getElementById("ttt-status").textContent = "PLAYER (X) TURN";
-}, 300);
-}
 
-function checkTTTWinner(player) {
-  const wins = [, [3, 4, 5], [6, 7, 8],
-, [1, 4, 7], [2, 5, 8],
-, [2, 4, 6]
-  ];
-  return wins.some(combo => combo.every(i => tttState[i] === player));
-}
+      document.getElementById("ttt-status").textContent =
+        "CPU (O) TURN...";
 
-// ==========================
-// 2. 체스 (CHESS)
-// ==========================
-const PIECE_SYMBOLS = {
-  K: "♔", Q: "♕", R: "♖", B: "♗", N: "♘", P: "♙",
-  k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟"
-};
+      setTimeout(function() {
 
-let chessBoard = [];
-let selectedSquare = null;
-let validMoves = [];
-let chessTurn = "white";
-let chessGameOver = false;
+        const emptyIndices = new Array();
 
-function initChess() {
-  chessBoard = [
-    ["r", "n", "b", "q", "k", "b", "n", "r"],
-    ["p", "p", "p", "p", "p", "p", "p", "p"],
-    ["", "", "", "", "", "", "", ""],
-    ["", "", "", "", "", "", "", ""],
-    ["", "", "", "", "", "", "", ""],
-    ["", "", "", "", "", "", "", ""],
-    ["P", "P", "P", "P", "P", "P", "P", "P"],
-    ["R", "N", "B", "Q", "K", "B", "N", "R"]
-  ];
-  selectedSquare = null;
-  validMoves = [];
-  chessTurn = "white";
-  chessGameOver = false;
-  document.getElementById("chess-status").textContent = "WHITE TURN";
-  renderChess();
-}
+        for (let i = 0; i < tttState.length; i++) {
 
-function isWhite(piece) {
-  return piece !== "" && piece === piece.toUpperCase();
-}
+          if (tttState[i] === "") {
+            emptyIndices.push(i);
+          }
 
-function isBlack(piece) {
-  return piece !== "" && piece === piece.toLowerCase();
-}
-
-function renderChess() {
-  const boardEl = document.getElementById("chess-board");
-  boardEl.innerHTML = "";
-  for (let r = 0; r < 8; r++) {
-    for (let c = 0; c < 8; c++) {
-      const cell = document.createElement("div");
-      const isDark = (r + c) % 2 === 1;
-      cell.className = "chess-cell " + (isDark ? "dark" : "light");
-      if (selectedSquare && selectedSquare.r === r && selectedSquare.c === c) {
-        cell.classList.add("selected");
-      }
-      if (validMoves.some(m => m.r === r && m.c === c)) {
-        cell.classList.add("valid-move");
-      }
-      const piece = chessBoard[r][c];
-      if (piece) {
-        cell.textContent = PIECE_SYMBOLS[piece];
-      }
-      cell.onclick = () => handleChessClick(r, c);
-      boardEl.appendChild(cell);
-    }
-  }
-}
-
-function handleChessClick(r, c) {
-  if (chessGameOver || chessTurn !== "white") return;
-  const clickedPiece = chessBoard[r][c];
-  const moveTarget = validMoves.find(m => m.r === r && m.c === c);
-  if (selectedSquare && moveTarget) {
-    executeMove(selectedSquare.r, selectedSquare.c, r, c);
-    selectedSquare = null;
-    validMoves = [];
-    renderChess();
-    if (!chessGameOver) {
-      chessTurn = "black";
-      document.getElementById("chess-status").textContent = "CPU (BLACK) TURN...";
-      setTimeout(cpuChessMove, 350);
-    }
-    return;
-  }
-  if (isWhite(clickedPiece)) {
-    selectedSquare = { r, c };
-    validMoves = getPseudoLegalMoves(r, c, "white");
-  } else {
-    selectedSquare = null;
-    validMoves = [];
-  }
-  renderChess();
-}
-
-function executeMove(fromR, fromC, toR, toC) {
-  const movingPiece = chessBoard[fromR][fromC];
-  const targetPiece = chessBoard[toR][toC];
-  chessBoard[toR][toC] = movingPiece;
-  chessBoard[fromR][fromC] = "";
-  if (movingPiece === "P" && toR === 0) chessBoard[toR][toC] = "Q";
-  if (movingPiece === "p" && toR === 7) chessBoard[toR][toC] = "q";
-  if (targetPiece === "k") {
-    document.getElementById("chess-status").textContent = "RESULT: WHITE WIN";
-    chessGameOver = true;
-  } else if (targetPiece === "K") {
-    document.getElementById("chess-status").textContent = "RESULT: BLACK WIN";
-    chessGameOver = true;
-  }
-}
-
-function cpuChessMove() {
-  if (chessGameOver) return;
-  let allMoves = [];
-  for (let r = 0; r < 8; r++) {
-    for (let c = 0; c < 8; c++) {
-      if (isBlack(chessBoard[r][c])) {
-        const moves = getPseudoLegalMoves(r, c, "black");
-        moves.forEach(m => {
-          allMoves.push({
-            fromR: r,
-            fromC: c,
-            toR: m.r,
-            toC: m.c,
-            capture: chessBoard[m.r][m.c] !== ""
-          });
-        });
-      }
-    }
-  }
-  if (allMoves.length === 0) {
-    document.getElementById("chess-status").textContent = "RESULT: NO MOVES";
-    chessGameOver = true;
-    return;
-  }
-  const captures = allMoves.filter(m => m.capture);
-  const chosen = captures.length > 0
-    ? captures[Math.floor(Math.random() * captures.length)]
-    : allMoves[Math.floor(Math.random() * allMoves.length)];
-  executeMove(chosen.fromR, chosen.fromC, chosen.toR, chosen.toC);
-  renderChess();
-  if (!chessGameOver) {
-    chessTurn = "white";
-    document.getElementById("chess-status").textContent = "WHITE TURN";
-  }
-}
-
-function getPseudoLegalMoves(r, c, color) {
-  const piece = chessBoard[r][c];
-  const type = piece.toUpperCase();
-  const moves = [];
-  const isFriend = color === "white" ? isWhite : isBlack;
-  const isEnemy = color === "white" ? isBlack : isWhite;
-  const inBounds = (nr, nc) => nr >= 0 && nr < 8 && nc >= 0 && nc < 8;
-  const addSlideMoves = (dirs) => {
-    dirs.forEach(([dr, dc]) => {
-      let nr = r + dr;
-      let nc = c + dc;
-      while (inBounds(nr, nc)) {
-        if (chessBoard[nr][nc] === "") {
-          moves.push({ r: nr, c: nc });
-        } else {
-          if (isEnemy(chessBoard[nr][nc])) moves.push({ r: nr, c: nc });
-          break;
         }
-        nr += dr;
-        nc += dc;
-      }
-    });
-  };
-  if (type === "P") {
-    const dir = color === "white" ? -1 : 1;
-    const startRow = color === "white" ? 6 : 1;
-    if (inBounds(r + dir, c) && chessBoard[r + dir][c] === "") {
-      moves.push({ r: r + dir, c });
-      if (r === startRow && chessBoard[r + 2 * dir][c] === "") {
-        moves.push({ r: r + 2 * dir, c });
-      }
-    }
-    [-1, 1].forEach(dc => {
-      if (inBounds(r + dir, c + dc) && isEnemy(chessBoard[r + dir][c + dc])) {
-        moves.push({ r: r + dir, c: c + dc });
-      }
-    });
-  } else if (type === "R") {
-    addSlideMoves([[1, 0], [-1, 0], [0, 1], [0, -1]]);
-  } else if (type === "B") {
-    addSlideMoves([[1, 1], [1, -1], [-1, 1], [-1, -1]]);
-  } else if (type === "Q") {
-    addSlideMoves([[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]);
-  } else if (type === "N") {
-    [[-2, -1], [-2, 1], [-1, -2], [-1, 2], [1, -2], [1, 2], [2, -1], [2, 1]].forEach(([dr, dc]) => {
-      const nr = r + dr;
-      const nc = c + dc;
-      if (inBounds(nr, nc) && !isFriend(chessBoard[nr][nc])) {
-        moves.push({ r: nr, c: nc });
-      }
-    });
-  } else if (type === "K") {
-    [[-1, -1], [-1, 0], [-1, 1], [0, -1], [0, 1], [1, -1], [1, 0], [1, 1]].forEach(([dr, dc]) => {
-      const nr = r + dr;
-      const nc = c + dc;
-      if (inBounds(nr, nc) && !isFriend(chessBoard[nr][nc])) {
-        moves.push({ r: nr, c: nc });
-      }
-    });
-  }
-  return moves;
-}
 
-renderProfile();
+        if (emptyIndices.length > 0) {
+
+          const randIdx = emptyIndices[
+            Math.floor(Math.random() * emptyIndices.length)
+          ];
+
+          tttState[randIdx] = "O";
+
+          renderTTT();
+
+          if (checkTTTWinner("O")) {
+
+            document.getElementById("ttt-status").textContent =
+              "RESULT: CPU (O) WIN";
+
+            return;
+
+          }
+
+          if (!tttState.includes("")) {
+
+            document.getElementById("ttt-status").textContent =
+              "RESULT: DRAW";
+
+            return;
+
+          }
+
+        }
+
+        tttActive = true;
+
+        document.getElementById("ttt-status").textContent =
+          "PLAYER (X) TURN";
+
+      }, 300);
+
+    }
+
+
+    function checkTTTWinner(player) {
+
+      const winLines = [
+
+        "0,1,2",
+        "3,4,5",
+        "6,7,8",
+
+        "0,3,6",
+        "1,4,7",
+        "2,5,8",
+
+        "0,4,8",
+        "2,4,6"
+
+      ];
+
+      return winLines.some(function(line) {
+
+        const combo = line.split(",").map(Number);
+
+        return combo.every(function(i) {
+          return tttState[i] === player;
+        });
+
+      });
+
+    }
+
+
+    // =========================================
+    // 2. CHESS
+    // =========================================
+
+    const PIECE_SYMBOLS = {
+
+      K: "♔",
+      Q: "♕",
+      R: "♖",
+      B: "♗",
+      N: "♘",
+      P: "♙",
+
+      k: "♚",
+      q: "♛",
+      r: "♜",
+      b: "♝",
+      n: "♞",
+      p: "♟"
+
+    };
+
+
+    let chessBoard = new Array();
+
+    let selectedSquare = null;
+
+    let validMoves = new Array();
+
+    let chessTurn = "white";
+
+    let chessGameOver = false;
+
+
+    // =========================================
+    // CHESS INITIALIZATION
+    // =========================================
+
+    function initChess() {
+
+      chessBoard = [
+
+        ["r", "n", "b", "q", "k", "b", "n", "r"],
+
+        ["p", "p", "p", "p", "p", "p", "p", "p"],
+
+        ["", "", "", "", "", "", "", ""],
+
+        ["", "", "", "", "", "", "", ""],
+
+        ["", "", "", "", "", "", "", ""],
+
+        ["", "", "", "", "", "", "", ""],
+
+        ["P", "P", "P", "P", "P", "P", "P", "P"],
+
+        ["R", "N", "B", "Q", "K", "B", "N", "R"]
+
+      ];
+
+      selectedSquare = null;
+
+      validMoves = new Array();
+
+      chessTurn = "white";
+
+      chessGameOver = false;
+
+      document.getElementById("chess-status").textContent =
+        "WHITE TURN";
+
+      renderChess();
+
+    }
+
+
+    // =========================================
+    // PIECE COLOR CHECK
+    // =========================================
+
+    function isWhite(piece) {
+
+      return piece !== "" && piece === piece.toUpperCase();
+
+    }
+
+
+    function isBlack(piece) {
+
+      return piece !== "" && piece === piece.toLowerCase();
+
+    }
+
+
+    // =========================================
+    // CHESS BOARD RENDER
+    // =========================================
+
+    function renderChess() {
+
+      const boardEl = document.getElementById("chess-board");
+
+      boardEl.innerHTML = "";
+
+      for (let r = 0; r < 8; r++) {
+
+        for (let c = 0; c < 8; c++) {
+
+          const cell = document.createElement("div");
+
+          const isDark = (r + c) % 2 === 1;
+
+          cell.className =
+            "chess-cell " + (isDark ? "dark" : "light");
+
+
+          // SELECTED SQUARE
+
+          if (
+            selectedSquare &&
+            selectedSquare.r === r &&
+            selectedSquare.c === c
+          ) {
+
+            cell.classList.add("selected");
+
+          }
+
+
+          // VALID MOVES
+
+          if (
+            validMoves.some(function(m) {
+              return m.r === r && m.c === c;
+            })
+          ) {
+
+            cell.classList.add("valid-move");
+
+          }
+
+
+          // PIECE
+
+          const piece = chessBoard[r][c];
+
+          if (piece) {
+
+            cell.textContent = PIECE_SYMBOLS[piece];
+
+          }
+
+
+          // CLICK EVENT
+
+          cell.onclick = function() {
+
+            handleChessClick(r, c);
+
+          };
+
+          boardEl.appendChild(cell);
+
+        }
+
+      }
+
+    }
+
+
+    // =========================================
+    // CHESS CLICK HANDLER
+    // =========================================
+
+    function handleChessClick(r, c) {
+
+      if (chessGameOver || chessTurn !== "white") {
+        return;
+      }
+
+      const clickedPiece = chessBoard[r][c];
+
+      const moveTarget = validMoves.find(function(m) {
+
+        return m.r === r && m.c === c;
+
+      });
+
+
+      // EXECUTE PLAYER MOVE
+
+      if (selectedSquare && moveTarget) {
+
+        executeMove(
+          selectedSquare.r,
+          selectedSquare.c,
+          r,
+          c
+        );
+
+        selectedSquare = null;
+
+        validMoves = new Array();
+
+        renderChess();
+
+        if (!chessGameOver) {
+
+          chessTurn = "black";
+
+          document.getElementById("chess-status").textContent =
+            "CPU (BLACK) TURN...";
+
+          setTimeout(cpuChessMove, 350);
+
+        }
+
+        return;
+
+      }
+
+
+      // SELECT WHITE PIECE
+
+      if (isWhite(clickedPiece)) {
+
+        selectedSquare = {
+          r: r,
+          c: c
+        };
+
+        validMoves = getPseudoLegalMoves(
+          r,
+          c,
+          "white"
+        );
+
+      } else {
+
+        selectedSquare = null;
+
+        validMoves = new Array();
+
+      }
+
+      renderChess();
+
+    }
+
+
+    // =========================================
+    // EXECUTE CHESS MOVE
+    // =========================================
+
+    function executeMove(fromR, fromC, toR, toC) {
+
+      const movingPiece = chessBoard[fromR][fromC];
+
+      const targetPiece = chessBoard[toR][toC];
+
+      chessBoard[toR][toC] = movingPiece;
+
+      chessBoard[fromR][fromC] = "";
+
+
+      // PAWN PROMOTION
+
+      if (movingPiece === "P" && toR === 0) {
+
+        chessBoard[toR][toC] = "Q";
+
+      }
+
+      if (movingPiece === "p" && toR === 7) {
+
+        chessBoard[toR][toC] = "q";
+
+      }
+
+
+      // KING CAPTURE
+
+      if (targetPiece === "k") {
+
+        document.getElementById("chess-status").textContent =
+          "RESULT: WHITE WIN";
+
+        chessGameOver = true;
+
+      } else if (targetPiece === "K") {
+
+        document.getElementById("chess-status").textContent =
+          "RESULT: BLACK WIN";
+
+        chessGameOver = true;
+
+      }
+
+    }
+
+
+    // =========================================
+    // CPU CHESS MOVE
+    // =========================================
+
+    function cpuChessMove() {
+
+      if (chessGameOver) {
+        return;
+      }
+
+      const allMoves = new Array();
+
+
+      // COLLECT ALL BLACK MOVES
+
+      for (let r = 0; r < 8; r++) {
+
+        for (let c = 0; c < 8; c++) {
+
+          if (isBlack(chessBoard[r][c])) {
+
+            const moves = getPseudoLegalMoves(
+              r,
+              c,
+              "black"
+            );
+
+            moves.forEach(function(m) {
+
+              allMoves.push({
+
+                fromR: r,
+                fromC: c,
+
+                toR: m.r,
+                toC: m.c,
+
+                capture: chessBoard[m.r][m.c] !== ""
+
+              });
+
+            });
+
+          }
+
+        }
+
+      }
+
+
+      // NO AVAILABLE MOVES
+
+      if (allMoves.length === 0) {
+
+        document.getElementById("chess-status").textContent =
+          "RESULT: NO MOVES";
+
+        chessGameOver = true;
+
+        return;
+
+      }
+
+
+      // PRIORITIZE CAPTURES
+
+      const captures = allMoves.filter(function(m) {
+
+        return m.capture;
+
+      });
+
+      const chosen = captures.length > 0
+
+        ? captures[
+            Math.floor(Math.random() * captures.length)
+          ]
+
+        : allMoves[
+            Math.floor(Math.random() * allMoves.length)
+          ];
+
+
+      // EXECUTE CPU MOVE
+
+      executeMove(
+        chosen.fromR,
+        chosen.fromC,
+        chosen.toR,
+        chosen.toC
+      );
+
+      renderChess();
+
+
+      // RETURN TO PLAYER
+
+      if (!chessGameOver) {
+
+        chessTurn = "white";
+
+        document.getElementById("chess-status").textContent =
+          "WHITE TURN";
+
+      }
+
+    }
+
+
+    // =========================================
+    // CHESS MOVEMENT CALCULATION
+    // =========================================
+
+    function getPseudoLegalMoves(r, c, color) {
+
+      const piece = chessBoard[r][c];
+
+      const type = piece.toUpperCase();
+
+      const moves = new Array();
+
+      const isFriend = color === "white" ? isWhite : isBlack;
+
+      const isEnemy = color === "white" ? isBlack : isWhite;
+
+
+      // BOARD BOUNDARY CHECK
+
+      function inBounds(nr, nc) {
+
+        return (
+          nr >= 0 &&
+          nr < 8 &&
+          nc >= 0 &&
+          nc < 8
+        );
+
+      }
+
+
+      // SLIDING PIECES
+
+      function addSlideMoves(dirs) {
+
+        dirs.forEach(function(d) {
+
+          let nr = r + d.dr;
+
+          let nc = c + d.dc;
+
+          while (inBounds(nr, nc)) {
+
+            if (chessBoard[nr][nc] === "") {
+
+              moves.push({
+                r: nr,
+                c: nc
+              });
+
+            } else {
+
+              if (isEnemy(chessBoard[nr][nc])) {
+
+                moves.push({
+                  r: nr,
+                  c: nc
+                });
+
+              }
+
+              break;
+
+            }
+
+            nr += d.dr;
+
+            nc += d.dc;
+
+          }
+
+        });
+
+      }
+
+
+      // MOVEMENT DIRECTIONS
+
+      const rookDirs = [
+
+        { dr: 1, dc: 0 },
+        { dr: -1, dc: 0 },
+        { dr: 0, dc: 1 },
+        { dr: 0, dc: -1 }
+
+      ];
+
+      const bishopDirs = [
+
+        { dr: 1, dc: 1 },
+        { dr: 1, dc: -1 },
+        { dr: -1, dc: 1 },
+        { dr: -1, dc: -1 }
+
+      ];
+
+
+      // PAWN
+
+      if (type === "P") {
+
+        const dir = color === "white" ? -1 : 1;
+
+        const startRow = color === "white" ? 6 : 1;
+
+
+        // MOVE FORWARD
+
+        if (
+          inBounds(r + dir, c) &&
+          chessBoard[r + dir][c] === ""
+        ) {
+
+          moves.push({
+            r: r + dir,
+            c: c
+          });
+
+
+          // TWO-SQUARE FIRST MOVE
+
+          if (
+            r === startRow &&
+            chessBoard[r + 2 * dir][c] === ""
+          ) {
+
+            moves.push({
+              r: r + 2 * dir,
+              c: c
+            });
+
+          }
+
+        }
+
+
+        // DIAGONAL CAPTURE
+
+        const captureCols = [-1, 1];
+
+        captureCols.forEach(function(dc) {
+
+          if (
+            inBounds(r + dir, c + dc) &&
+            isEnemy(chessBoard[r + dir][c + dc])
+          ) {
+
+            moves.push({
+              r: r + dir,
+              c: c + dc
+            });
+
+          }
+
+        });
+
+      }
+
+
+      // ROOK
+
+      else if (type === "R") {
+
+        addSlideMoves(rookDirs);
+
+      }
+
+
+      // BISHOP
+
+      else if (type === "B") {
+
+        addSlideMoves(bishopDirs);
+
+      }
+
+
+      // QUEEN
+
+      else if (type === "Q") {
+
+        addSlideMoves(
+          rookDirs.concat(bishopDirs)
+        );
+
+      }
+
+
+      // KNIGHT
+
+      else if (type === "N") {
+
+        const knightDirs = [
+
+          { dr: -2, dc: -1 },
+          { dr: -2, dc: 1 },
+
+          { dr: -1, dc: -2 },
+          { dr: -1, dc: 2 },
+
+          { dr: 1, dc: -2 },
+          { dr: 1, dc: 2 },
+
+          { dr: 2, dc: -1 },
+          { dr: 2, dc: 1 }
+
+        ];
+
+        knightDirs.forEach(function(d) {
+
+          const nr = r + d.dr;
+
+          const nc = c + d.dc;
+
+          if (
+            inBounds(nr, nc) &&
+            !isFriend(chessBoard[nr][nc])
+          ) {
+
+            moves.push({
+              r: nr,
+              c: nc
+            });
+
+          }
+
+        });
+
+      }
+
+
+      // KING
+
+      else if (type === "K") {
+
+        const kingDirs = rookDirs.concat(bishopDirs);
+
+        kingDirs.forEach(function(d) {
+
+          const nr = r + d.dr;
+
+          const nc = c + d.dc;
+
+          if (
+            inBounds(nr, nc) &&
+            !isFriend(chessBoard[nr][nc])
+          ) {
+
+            moves.push({
+              r: nr,
+              c: nc
+            });
+
+          }
+
+        });
+
+      }
+
+      return moves;
+
+    }
+
+
+    // =========================================
+    // INITIALIZE WEBSITE
+    // =========================================
+
+    document.addEventListener("DOMContentLoaded", function() {
+
+      renderProfile();
+
+      runLoadingScreen();
+
+    });
+
+  </script>
+
+</body>
+</html>
