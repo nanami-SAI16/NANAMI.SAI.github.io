@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NANAMI SAI</title>
+  <style>
+    @import url('https://googleapis.com');
+
+    :root {
+      --bg-color: #090d09;
+      --panel-bg: #0d140d;
+      --green: #00ff41;
+      --green-dim: #008f11;
+      --green-dark: #003b00;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-color);
+      color: var(--green);
+      font-family: 'JetBrains Mono', 'D2Coding', monospace;
+      line-height: 1.6;
+      padding: 20px;
+      display: flex;
+      justify-content: center;
+      min-height: 100vh;
+    }
+
+    body::before {
+      content: " ";
+      display: block;
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      right: 0;
+      background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%);
+      z-index: 999;
+      background-size: 100% 4px;
+      pointer-events: none;
+    }
+
+    .terminal {
+      width: 100%;
+      max-width: 820px;
+      background-color: var(--panel-bg);
+      border: 1px solid var(--green);
+      box-shadow: 0 0 15px rgba(0, 255, 65, 0.15);
+      padding: 24px;
+    }
+
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      border-bottom: 1px dashed var(--green-dim);
+      padding-bottom: 8px;
+      margin-bottom: 20px;
+      font-size: 0.85rem;
+      color: var(--green-dim);
+    }
+
+    .ascii-banner {
+      font-size: clamp(0.45rem, 1.5vw, 0.85rem);
+      line-height: 1.15;
+      white-space: pre;
+      overflow-x: auto;
+      margin-bottom: 24px;
+      color: var(--green);
+      text-shadow: 0 0 5px rgba(0, 255, 65, 0.4);
+    }
+
+    .command-line {
+      color: var(--green-dim);
+      margin-bottom: 8px;
+      font-size: 0.95rem;
+    }
+
+    .command-line span {
+      color: var(--green);
+    }
+
+    .cursor {
+      display: inline-block;
+      width: 8px;
+      height: 15px;
+      background-color: var(--green);
+      vertical-align: middle;
+      animation: blink 1s step-end infinite;
+    }
+
+    @keyframes blink {
+      50% { opacity: 0; }
+    }
+
+    .profile-box {
+      border: 1px solid var(--green-dim);
+      padding: 18px;
+      margin-bottom: 28px;
+      background-color: rgba(0, 59, 0, 0.12);
+    }
+
+    .profile-header {
+      font-size: 1.25rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .profile-subtitle {
+      font-size: 0.95rem;
+      color: var(--green);
+      padding-bottom: 12px;
+      margin-bottom: 12px;
+      border-bottom: 1px dashed var(--green-dim);
+    }
+
+    .profile-list {
+      list-style: none;
+    }
+
+    .profile-list li {
+      margin-bottom: 6px;
+      padding-left: 18px;
+      position: relative;
+      font-size: 0.95rem;
+      word-break: keep-all;
+    }
+
+    .profile-list li::before {
+      content: ">";
+      position: absolute;
+      left: 0;
+      color: var(--green-dim);
+    }
+
+    .menu-buttons {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 24px;
+    }
+
+    button {
+      background-color: transparent;
+      color: var(--green);
+      border: 1px solid var(--green);
+      font-family: inherit;
+      font-size: 0.95rem;
+      padding: 8px 16px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    button:hover, button.active {
+      background-color: var(--green);
+      color: var(--bg-color);
+      font-weight: 700;
+    }
+
+    .game-container {
+      display: none;
+      border-top: 1px dashed var(--green-dim);
+      padding-top: 20px;
+    }
+
+    .game-container.visible {
+      display: block;
+    }
+
+    .game-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .game-status {
+      font-size: 0.95rem;
+    }
+
+    .ttt-board {
+      display: grid;
+      grid-template-columns: repeat(3, 80px);
+      grid-template-rows: repeat(3, 80px);
+      gap: 4px;
+      margin: 16px 0;
+    }
+
+    .ttt-cell {
+      border: 1px solid var(--green);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2rem;
+      font-weight: 700;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .ttt-cell:hover {
+      background-color: var(--green-dark);
+    }
+
+    .chess-board {
+      display: grid;
+      grid-template-columns: repeat(8, minmax(36px, 48px));
+      grid-template-rows: repeat(8, minmax(36px, 48px));
+      border: 1px solid var(--green);
+      width: fit-content;
+      margin: 16px 0;
+    }
+
+    .chess-cell {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.65rem;
+      cursor: pointer;
+      user-select: none;
+      border: 1px solid rgba(0, 143, 17, 0.35);
+    }
+
+    .chess-cell.dark {
+      background-color: rgba(0, 255, 65, 0.12);
+    }
+
+    .chess-cell.light {
+      background-color: transparent;
+    }
+
+    .chess-cell.selected {
+      background-color: var(--green);
+      color: var(--bg-color);
+    }
+
+    .chess-cell.valid-move {
+      box-shadow: inset 0 0 0 2px var(--green);
+    }
+
+    .chess-legend {
+      font-size: 0.85rem;
+      color: var(--green-dim);
+      margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="terminal">
+    <div class="top-bar">
+      <span>TERMINAL // ONLINE</span>
+      <span>UTF-8</span>
+    </div>
+
+    <pre class="ascii-banner">
+ _   _    _    _   _    _    __  __ ___   ____    _    ___ 
+
+| \ | |  / \  | \ | |  / \  |  \/  |_ _| / ___|  / \  |_ _|
+|  \| | / _ \ |  \| | / _ \ | |\/| || |  \___ \ / _ \  | | 
+| |\  |/ ___ \| |\  |/ ___ \| |  | || |   ___) / ___ \ | | 
+|_| \_/_/   \_\_| \_/_/   \_\_|  |_|___| |____/_/   \_\___|
+    </pre>
+
+    <div class="command-line">&gt; <span>cat profile.txt</span></div>
+    <div class="profile-box">
+      <div class="profile-header" id="profile-header"></div>
+      <div class="profile-subtitle" id="profile-subtitle"></div>
+      <ul class="profile-list" id="profile-list"></ul>
+    </div>
+
+    <div class="command-line">&gt; <span>./games</span> <span class="cursor"></span></div>
+    <div class="menu-buttons">
+      <button id="btn-ttt" onclick="selectGame('ttt')">[ 1. TIC-TAC-TOE ]</button>
+      <button id="btn-chess" onclick="selectGame('chess')">[ 2. CHESS ]</button>
+    </div>
+
+    <div id="game-ttt" class="game-container">
+      <div class="game-header">
+        <div class="game-status" id="ttt-status">PLAYER (X) TURN</div>
+        <button onclick="initTTT()">[ RESET ]</button>
+      </div>
+      <div class="ttt-board" id="ttt-board"></div>
+    </div>
+
+    <div id="game-chess" class="game-container">
+      <div class="game-header">
+        <div class="game-status" id="chess-status">WHITE TURN</div>
+        <button onclick="initChess()">[ RESET ]</button>
+      </div>
+      <div class="chess-board" id="chess-board"></div>
+      <div class="chess-legend">PLAYER: WHITE (♔♕♖♗♘♙) | CPU: BLACK (♚♛♜♝♞♟)</div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // [소개글 수정 구역]
+    // =========================================================================
+    const PROFILE_DATA = {
+      header: "NANAMI SAI",
+      subtitle: "Dr.stone - 나나미 사이 비공식 수동봇",
+      notices: [
+        "시점 유동적.",
+        "동장르 봇만을 받으며, 일반계와는 대화하지 않습니다.",
+        "코딩, 수학 관련 게시물 리트윗이 잦을 예정입니다.",
+        "추후 내용이 추가 될 수 있습니다."
+      ]
+    };
+    // =========================================================================
+
+    function renderProfile() {
+      document.getElementById("profile-header").textContent = PROFILE_DATA.header;
+      document.getElementById("profile-subtitle").textContent = PROFILE_DATA.subtitle;
+      const listEl = document.getElementById("profile-list");
+      listEl.innerHTML = "";
+      PROFILE_DATA.notices.forEach(text => {
+        const li = document.createElement("li");
+        li.textContent = text;
+        listEl.appendChild(li);
+      });
+    }
+
+    function selectGame(game) {
+      document.getElementById("game-ttt").classList.remove("visible");
+      document.getElementById("game-chess").classList.remove("visible");
+      document.getElementById("btn-ttt").classList.remove("active");
+      document.getElementById("btn-chess").classList.remove("active");
+
+      if (game === "ttt") {
+        document.getElementById("game-ttt").classList.add("visible");
+        document.getElementById("btn-ttt").classList.add("active");
+        initTTT();
+      } else if (game === "chess") {
+        document.getElementById("game-chess").classList.add("visible");
+        document.getElementById("btn-chess").classList.add("active");
+        initChess();
+      }
+    }
+
+    // ==========================
+    // 1. 틱택토 (TIC-TAC-TOE)
+    // ==========================
+    let tttState = [];
+    let tttActive = true;
+
+    function initTTT() {
+      tttState = Array(9).fill("");
+      tttActive = true;
+      document.getElementById("ttt-status").textContent = "PLAYER (X) TURN";
+      renderTTT();
+    }
+
+    function renderTTT() {
+      const board = document.getElementById("ttt-board");
+      board.innerHTML = "";
+      tttState.forEach((val, idx) => {
+        const cell = document.createElement("div");
+        cell.className = "ttt-cell";
+        cell.textContent = val;
+        cell.onclick = () => handleTTTClick(idx);
+        board.appendChild(cell);
+      });
+    }
+
+    function handleTTTClick(idx) {
+      if (!tttActive || tttState[idx] !== "") return;
+      tttState[idx] = "X";
+      renderTTT();
+
+      if (checkTTTWinner("X")) {
+        document.getElementById("ttt-status").textContent = "RESULT: PLAYER (X) WIN";
+        tttActive = false;
+        return;
+      }
+      if (!tttState.includes("")) {
+        document.getElementById("ttt-status").textContent = "RESULT: DRAW";
+        tttActive = false;
+        return;
+      }
+
+      tttActive = false;
+document.getElementById("ttt-status").textContent = "CPU (O) TURN...";
+setTimeout(() => {
+  const emptyIndices = tttState.map((v, i) => v === "" ? i : null).filter(v => v !== null);
+  if (emptyIndices.length > 0) {
+    const randIdx = emptyIndices[Math.floor(Math.random() * emptyIndices.length)];
+    tttState[randIdx] = "O";
+    renderTTT();
+    if (checkTTTWinner("O")) {
+      document.getElementById("ttt-status").textContent = "RESULT: CPU (O) WIN";
+      return;
+    }
+    if (!tttState.includes("")) {
+      document.getElementById("ttt-status").textContent = "RESULT: DRAW";
+      return;
+    }
+  }
+  tttActive = true;
+  document.getElementById("ttt-status").textContent = "PLAYER (X) TURN";
+}, 300);
+}
+
+function checkTTTWinner(player) {
+  const wins = [, [3, 4, 5], [6, 7, 8],
+, [1, 4, 7], [2, 5, 8],
+, [2, 4, 6]
+  ];
+  return wins.some(combo => combo.every(i => tttState[i] === player));
+}
+
+// ==========================
+// 2. 체스 (CHESS)
+// ==========================
+const PIECE_SYMBOLS = {
+  K: "♔", Q: "♕", R: "♖", B: "♗", N: "♘", P: "♙",
+  k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟"
+};
+
+let chessBoard = [];
+let selectedSquare = null;
+let validMoves = [];
+let chessTurn = "white";
+let chessGameOver = false;
+
+function initChess() {
+  chessBoard = [
+    ["r", "n", "b", "q", "k", "b", "n", "r"],
+    ["p", "p", "p", "p", "p", "p", "p", "p"],
+    ["", "", "", "", "", "", "", ""],
+    ["", "", "", "", "", "", "", ""],
+    ["", "", "", "", "", "", "", ""],
+    ["", "", "", "", "", "", "", ""],
+    ["P", "P", "P", "P", "P", "P", "P", "P"],
+    ["R", "N", "B", "Q", "K", "B", "N", "R"]
+  ];
+  selectedSquare = null;
+  validMoves = [];
+  chessTurn = "white";
+  chessGameOver = false;
+  document.getElementById("chess-status").textContent = "WHITE TURN";
+  renderChess();
+}
+
+function isWhite(piece) {
+  return piece !== "" && piece === piece.toUpperCase();
+}
+
+function isBlack(piece) {
+  return piece !== "" && piece === piece.toLowerCase();
+}
+
+function renderChess() {
+  const boardEl = document.getElementById("chess-board");
+  boardEl.innerHTML = "";
+  for (let r = 0; r < 8; r++) {
+    for (let c = 0; c < 8; c++) {
+      const cell = document.createElement("div");
+      const isDark = (r + c) % 2 === 1;
+      cell.className = "chess-cell " + (isDark ? "dark" : "light");
+      if (selectedSquare && selectedSquare.r === r && selectedSquare.c === c) {
+        cell.classList.add("selected");
+      }
+      if (validMoves.some(m => m.r === r && m.c === c)) {
+        cell.classList.add("valid-move");
+      }
+      const piece = chessBoard[r][c];
+      if (piece) {
+        cell.textContent = PIECE_SYMBOLS[piece];
+      }
+      cell.onclick = () => handleChessClick(r, c);
+      boardEl.appendChild(cell);
+    }
+  }
+}
+
+function handleChessClick(r, c) {
+  if (chessGameOver || chessTurn !== "white") return;
+  const clickedPiece = chessBoard[r][c];
+  const moveTarget = validMoves.find(m => m.r === r && m.c === c);
+  if (selectedSquare && moveTarget) {
+    executeMove(selectedSquare.r, selectedSquare.c, r, c);
+    selectedSquare = null;
+    validMoves = [];
+    renderChess();
+    if (!chessGameOver) {
+      chessTurn = "black";
+      document.getElementById("chess-status").textContent = "CPU (BLACK) TURN...";
+      setTimeout(cpuChessMove, 350);
+    }
+    return;
+  }
+  if (isWhite(clickedPiece)) {
+    selectedSquare = { r, c };
+    validMoves = getPseudoLegalMoves(r, c, "white");
+  } else {
+    selectedSquare = null;
+    validMoves = [];
+  }
+  renderChess();
+}
+
+function executeMove(fromR, fromC, toR, toC) {
+  const movingPiece = chessBoard[fromR][fromC];
+  const targetPiece = chessBoard[toR][toC];
+  chessBoard[toR][toC] = movingPiece;
+  chessBoard[fromR][fromC] = "";
+  if (movingPiece === "P" && toR === 0) chessBoard[toR][toC] = "Q";
+  if (movingPiece === "p" && toR === 7) chessBoard[toR][toC] = "q";
+  if (targetPiece === "k") {
+    document.getElementById("chess-status").textContent = "RESULT: WHITE WIN";
+    chessGameOver = true;
+  } else if (targetPiece === "K") {
+    document.getElementById("chess-status").textContent = "RESULT: BLACK WIN";
+    chessGameOver = true;
+  }
+}
+
+function cpuChessMove() {
+  if (chessGameOver) return;
+  let allMoves = [];
+  for (let r = 0; r < 8; r++) {
+    for (let c = 0; c < 8; c++) {
+      if (isBlack(chessBoard[r][c])) {
+        const moves = getPseudoLegalMoves(r, c, "black");
+        moves.forEach(m => {
+          allMoves.push({
+            fromR: r,
+            fromC: c,
+            toR: m.r,
+            toC: m.c,
+            capture: chessBoard[m.r][m.c] !== ""
+          });
+        });
+      }
+    }
+  }
+  if (allMoves.length === 0) {
+    document.getElementById("chess-status").textContent = "RESULT: NO MOVES";
+    chessGameOver = true;
+    return;
+  }
+  const captures = allMoves.filter(m => m.capture);
+  const chosen = captures.length > 0
+    ? captures[Math.floor(Math.random() * captures.length)]
+    : allMoves[Math.floor(Math.random() * allMoves.length)];
+  executeMove(chosen.fromR, chosen.fromC, chosen.toR, chosen.toC);
+  renderChess();
+  if (!chessGameOver) {
+    chessTurn = "white";
+    document.getElementById("chess-status").textContent = "WHITE TURN";
+  }
+}
+
+function getPseudoLegalMoves(r, c, color) {
+  const piece = chessBoard[r][c];
+  const type = piece.toUpperCase();
+  const moves = [];
+  const isFriend = color === "white" ? isWhite : isBlack;
+  const isEnemy = color === "white" ? isBlack : isWhite;
+  const inBounds = (nr, nc) => nr >= 0 && nr < 8 && nc >= 0 && nc < 8;
+  const addSlideMoves = (dirs) => {
+    dirs.forEach(([dr, dc]) => {
+      let nr = r + dr;
+      let nc = c + dc;
+      while (inBounds(nr, nc)) {
+        if (chessBoard[nr][nc] === "") {
+          moves.push({ r: nr, c: nc });
+        } else {
+          if (isEnemy(chessBoard[nr][nc])) moves.push({ r: nr, c: nc });
+          break;
+        }
+        nr += dr;
+        nc += dc;
+      }
+    });
+  };
+  if (type === "P") {
+    const dir = color === "white" ? -1 : 1;
+    const startRow = color === "white" ? 6 : 1;
+    if (inBounds(r + dir, c) && chessBoard[r + dir][c] === "") {
+      moves.push({ r: r + dir, c });
+      if (r === startRow && chessBoard[r + 2 * dir][c] === "") {
+        moves.push({ r: r + 2 * dir, c });
+      }
+    }
+    [-1, 1].forEach(dc => {
+      if (inBounds(r + dir, c + dc) && isEnemy(chessBoard[r + dir][c + dc])) {
+        moves.push({ r: r + dir, c: c + dc });
+      }
+    });
+  } else if (type === "R") {
+    addSlideMoves([[1, 0], [-1, 0], [0, 1], [0, -1]]);
+  } else if (type === "B") {
+    addSlideMoves([[1, 1], [1, -1], [-1, 1], [-1, -1]]);
+  } else if (type === "Q") {
+    addSlideMoves([[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]);
+  } else if (type === "N") {
+    [[-2, -1], [-2, 1], [-1, -2], [-1, 2], [1, -2], [1, 2], [2, -1], [2, 1]].forEach(([dr, dc]) => {
+      const nr = r + dr;
+      const nc = c + dc;
+      if (inBounds(nr, nc) && !isFriend(chessBoard[nr][nc])) {
+        moves.push({ r: nr, c: nc });
+      }
+    });
+  } else if (type === "K") {
+    [[-1, -1], [-1, 0], [-1, 1], [0, -1], [0, 1], [1, -1], [1, 0], [1, 1]].forEach(([dr, dc]) => {
+      const nr = r + dr;
+      const nc = c + dc;
+      if (inBounds(nr, nc) && !isFriend(chessBoard[nr][nc])) {
+        moves.push({ r: nr, c: nc });
+      }
+    });
+  }
+  return moves;
+}
+
+renderProfile();
